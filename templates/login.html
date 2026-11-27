@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aksu Belediyesi | PDKS Giriş</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light d-flex align-items-center min-vh-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow-lg border-0 rounded-3">
+                    <div class="card-header bg-aksu-blue text-center py-4 border-0 rounded-top-3">
+                        <i class="fas fa-building fs-1 text-white mb-2"></i>
+                        <h4 class="text-white fw-bold mb-0">Aksu Belediyesi</h4>
+                        <small class="text-white-50">PDKS Yönetici Girişi</small>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        {% if hata %}
+                        <div class="alert alert-danger text-center shadow-sm py-2">{{ hata }}</div>
+                        {% endif %}
+                        <form method="POST" action="/login">
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold text-muted">Kullanıcı Adı</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="fas fa-user text-muted"></i></span>
+                                    <input type="text" name="kullanici_adi" class="form-control bg-light" required>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold text-muted">Şifre</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
+                                    <input type="password" name="sifre" class="form-control bg-light" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-aksu-blue w-100 py-2 fw-bold shadow-sm">Giriş Yap</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

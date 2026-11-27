@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-calendar-minus me-2 text-warning"></i>İzin ve Mazeret Yönetimi
+        </h3>
+    </div>
+
+    <div class="row">
+        <!-- İzin Ekleme Formu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-dark text-white fw-bold">
+                    <i class="fas fa-plus-circle me-2"></i>Yeni İzin Kaydı
+                </div>
+                <div class="card-body bg-light">
+                    <form action="/izinler" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Personel Seçin</label>
+                            <select class="form-select" name="personel_id" required>
+                                <option value="" disabled selected>Personel Seçiniz...</option>
+                                {% for p in personeller %}
+                                    <option value="{{ p.id }}">{{ p.ad_soyad }} ({{ p.tc_no }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">İzin Türü</label>
+                            <select class="form-select" name="izin_turu" required>
+                                <option value="Yıllık İzin">Yıllık İzin</option>
+                                <option value="Sağlık Raporu">Sağlık Raporu</option>
+                                <option value="Mazeret İzni">Mazeret İzni</option>
+                                <option value="Ücretsiz İzin">Ücretsiz İzin</option>
+                                <option value="İdari İzin">İdari İzin</option>
+                            </select>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold text-muted">Başlangıç</label>
+                                <input type="date" class="form-control" name="baslangic_tarihi" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold text-muted">Bitiş</label>
+                                <input type="date" class="form-control" name="bitis_tarihi" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Açıklama (Opsiyonel)</label>
+                            <textarea class="form-control" name="aciklama" rows="2" placeholder="İzin detayı..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 fw-bold shadow-sm">
+                            <i class="fas fa-save me-1"></i>Kaydet
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aktif İzinler Tablosu -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body">
+                    <h5 class="card-title text-aksu-blue fw-bold mb-3 border-bottom pb-2">Sistemdeki İzin Kayıtları</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle custom-table mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Personel Adı</th>
+                                    <th>İzin Türü</th>
+                                    <th>Başlangıç</th>
+                                    <th>Bitiş</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if izinler %}
+                                    {% for i in izinler %}
+                                    <tr>
+                                        <td class="fw-bold">{{ i.personel.ad_soyad }}</td>
+                                        <td><span class="badge bg-info text-dark">{{ i.izin_turu }}</span></td>
+                                        <td>{{ i.baslangic_tarihi.strftime('%d.%m.%Y') }}</td>
+                                        <td>{{ i.bitis_tarihi.strftime('%d.%m.%Y') }}</td>
+                                        <td class="text-end">
+                                            <form action="/izin_sil/{{ i.id }}" method="POST" class="d-inline" onsubmit="return confirm('Bu izin kaydını iptal etmek istediğinize emin misiniz?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm" title="İptal Et">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Sistemde kayıtlı bir izin bulunmamaktadır.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+/* Kurumsal Renk Değişkenleri (Orijinal Siteye Uygun) */
+:root {
+    --aksu-blue: #1b4d76;
+    --aksu-blue-light: #e8eff5;
+    --aksu-turquoise: #38b6ff;
+    --aksu-turquoise-hover: #219eed;
+    --light-bg: #f8f9fa;
+}
+
+/* Genel Tipografi ve Gövdeler */
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--light-bg) !important;
+}
+
+.text-aksu-blue { color: var(--aksu-blue) !important; }
+.text-aksu-turquoise { color: var(--aksu-turquoise) !important; }
+.bg-aksu-blue { background-color: var(--aksu-blue) !important; }
+.bg-aksu-blue-light { background-color: var(--aksu-blue-light) !important; }
+
+/* Özel Buton Stili */
+.btn-aksu-blue {
+    background-color: var(--aksu-blue);
+    color: white;
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.btn-aksu-blue:hover {
+    background-color: #123756;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(27, 77, 118, 0.4);
+}
+
+.hover-scale {
+    transition: all 0.3s ease;
+}
+.hover-scale:hover {
+    transform: scale(1.05);
+}
+
+/* Navbar Hover Efektleri */
+.navbar-nav .nav-link {
+    color: rgba(255,255,255,0.85) !important;
+    position: relative;
+    padding-bottom: 5px;
+    margin: 0 5px;
+    transition: color 0.3s ease;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    color: #ffffff !important;
+}
+
+.navbar-nav .nav-link::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--aksu-turquoise);
+    transition: width 0.3s ease;
+}
+
+.navbar-nav .nav-link:hover::after,
+.navbar-nav .nav-link.active::after {
+    width: 100%;
+}
+
+/* Hero Banner */
+.hero-section {
+    background: linear-gradient(135deg, rgba(27, 77, 118, 0.9), rgba(56, 182, 255, 0.8)),
+                url('../img/aksu_belediyesi.png') center/cover no-repeat;
+    padding-top: 90px;
+    padding-bottom: 130px;
+    margin-bottom: 20px;
+}
+
+.shadow-text { text-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+
+.mt-neg-50 {
+    margin-top: -65px;
+    position: relative;
+    z-index: 10;
+}
+
+/* Kart Hover Animasyonları */
+.stat-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border-radius: 12px;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 20px rgba(27, 77, 118, 0.15) !important;
+}
+
+/* İkon Arka Plan Renkleri */
+.bg-success-light { background-color: #e6f9ed !important; }
+.bg-warning-light { background-color: #fff8e6 !important; }
+.bg-danger-light { background-color: #fde8e8 !important; }
+
+/* Hızlı İşlem Butonları */
+.quick-actions {
+    background: linear-gradient(145deg, var(--aksu-blue) 0%, #123756 100%);
+}
+
+.action-btn {
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+}
+
+.action-btn:hover {
+    background-color: #f8f9fa !important;
+    color: var(--aksu-blue) !important;
+    transform: scale(1.02);
+    border-left: 4px solid var(--aksu-turquoise);
+}
+
+/* Tablo Stili */
+.custom-table th {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--aksu-turquoise);
+}
+
+.custom-table td {
+    vertical-align: middle;
+    font-size: 0.95rem;
+}
+
+/* Footer */
+.footer {
+    background-color: var(--aksu-blue);
+    border-top: 4px solid var(--aksu-turquoise);
+}

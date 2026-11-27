@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-camera me-2 text-aksu-turquoise"></i>Sanal Turnike (QR Okuyucu)
+        </h3>
+    </div>
+
+    <div class="row justify-content-center">
+        <!-- Kamera ve Seçim Alanı -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-dark text-white text-center">
+                    <h5 class="mb-0"><i class="fas fa-qrcode me-2"></i>Canlı Tarama Ekranı</h5>
+                </div>
+                <div class="card-body bg-white text-center">
+                    
+                    <div class="mb-3 text-start">
+                        <label class="form-label text-muted fw-semibold">Turnike Konumu Seçin</label>
+                        <select id="cihazSecim" class="form-select bg-light border-primary shadow-sm">
+                            <option value="" disabled selected>Hangi cihazı simüle ediyoruz?</option>
+                            {% for c in cihazlar %}
+                                <option value="{{ c.ip_adresi }}">{{ c.cihaz_adi }} ({{ c.konum }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Lütfen kamerayı açmadan önce test edeceğiniz cihazı seçin.</small>
+                    </div>
+
+                    <!-- Kameranın Görüntüleneceği Alan -->
+                    <div id="qr-reader" class="w-100 mb-3 rounded" style="overflow: hidden; border: 2px dashed #ccc;"></div>
+                    
+                    <button id="baslatBtn" class="btn btn-success fw-bold w-100 shadow-sm mb-2">
+                        <i class="fas fa-video me-2"></i>Kamerayı Başlat
+                    </button>
+                    <button id="durdurBtn" class="btn btn-danger fw-bold w-100 shadow-sm d-none">
+                        <i class="fas fa-video-slash me-2"></i>Kamerayı Kapat
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Sonuç Bildirim Ekranı -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+                <div class="card-header bg-aksu-blue text-white text-center">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Geçiş Durumu</h5>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center bg-light" id="sonucEkrani">
+                    <i class="fas fa-id-badge text-muted" style="font-size: 5rem; opacity: 0.2;"></i>
+                    <h5 class="mt-4 text-muted">Lütfen kartınızı kameraya gösterin...</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HTML5 QR Code Kütüphanesi -->
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const html5QrCode = new Html5Qrcode("qr-reader");
+        const baslatBtn = document.getElementById("baslatBtn");
+        const durdurBtn = document.getElementById("durdurBtn");
+        const cihazSecim = document.getElementById("cihazSecim");
+        const sonucEkrani = document.getElementById("sonucEkrani");
+        
+        let taramaAktif = false;
+
+        function basariliOkuma(decodedText, decodedResult) {
+            if (!taramaAktif) return;
+            
+            const secilenIp = cihazSecim.value;
+            if (!secilenIp) {
+                alert("Lütfen işlem yapılacak turnikeyi seçin!");
+                return;
+            }
+
+            // Çift okumayı engellemek için taramayı anlık durduruyoruz
+            taramaAktif = false;
+            sonucEkrani.innerHTML = `<i class="fas fa-spinner fa-spin text-warning" style="font-size: 4rem;"></i><h5 class="mt-3">Sorgulanıyor...</h5>`;
+
+            // --- YENİ EKLENEN KISIM: Kameradan anlık fotoğraf yakalama (Snapshot) ---
+            let fotoBase64 = null;
+            const videoElement = document.querySelector('#qr-reader video');
+            if (videoElement) {
+                const canvas = document.createElement('canvas');
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                const context = canvas.getContext('2d');
+                context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                fotoBase64 = canvas.toDataURL('image/jpeg', 0.8); // Görüntüyü sıkıştırarak Base64 yap
+            }
+            // ------------------------------------------------------------------------
+
+            // Okunan veriyi arka plandaki /api/kart_okut uç noktasına gönderiyoruz
+            fetch('/api/kart_okut', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': 'AKSU_SECURE_KEY_2026' // GÜVENLİK KATMANI EKLENDİ
+                },
+                body: JSON.stringify({
+                    qr_veri: decodedText,
+                    cihaz_ip: secilenIp,
+                    foto_base64: fotoBase64 // ÇEKİLEN FOTOĞRAF BACKEND'E EKLENDİ
+                })
+            })
+            .then(response => {
+                if(response.status === 401){
+                     throw new Error("Yetkisiz API Erişimi! Güvenlik anahtarı geçersiz.");
+                }
+                return response.json()
+            })
+            .then(data => {
+                if (data.durum === 'basarili') {
+                    // Başarılı Geçiş (Yeşil)
+                    sonucEkrani.innerHTML = `
+                        <i class="fas fa-check-circle text-success" style="font-size: 5rem;"></i>
+                        <h4 class="mt-3 text-success fw-bold">Geçiş Onaylandı</h4>
+                        <h5 class="text-dark">${data.ad_soyad}</h5>
+                    `;
+                } else {
+                    // Hatalı Geçiş (Kırmızı)
+                    sonucEkrani.innerHTML = `
+                        <i class="fas fa-times-circle text-danger" style="font-size: 5rem;"></i>
+                        <h4 class="mt-3 text-danger fw-bold">Geçiş Reddedildi</h4>
+                        <p class="text-muted fw-bold">${data.mesaj}</p>
+                    `;
+                }
+
+                // 3 saniye sonra yeni taramaya izin ver
+                setTimeout(() => {
+                    taramaAktif = true;
+                    sonucEkrani.innerHTML = `<i class="fas fa-id-badge text-muted" style="font-size: 5rem; opacity: 0.2;"></i><h5 class="mt-4 text-muted">Lütfen kartınızı kameraya gösterin...</h5>`;
+                }, 3000);
+            })
+            .catch(error => {
+                sonucEkrani.innerHTML = `
+                    <i class="fas fa-shield-alt text-danger" style="font-size: 4rem;"></i>
+                    <h5 class="mt-3 text-danger fw-bold">Siber Güvenlik İhlali!</h5>
+                    <p class="text-muted" style="font-size: 0.8rem;">${error.message}</p>
+                `;
+                setTimeout(() => { taramaAktif = true; }, 3000);
+            });
+        }
+
+        baslatBtn.addEventListener("click", () => {
+            html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, basariliOkuma)
+            .then(() => {
+                taramaAktif = true;
+                baslatBtn.classList.add("d-none");
+                durdurBtn.classList.remove("d-none");
+            }).catch(err => {
+                alert("Kamera başlatılamadı! Lütfen tarayıcı izinlerini (Kamera erişimi) kontrol edin.");
+            });
+        });
+
+        durdurBtn.addEventListener("click", () => {
+            html5QrCode.stop().then(() => {
+                taramaAktif = false;
+                durdurBtn.classList.add("d-none");
+                baslatBtn.classList.remove("d-none");
+            });
+        });
+    });
+</script>
+{% endblock %}

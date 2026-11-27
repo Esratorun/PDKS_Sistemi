@@ -1,10 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aksu Belediyesi | PDKS</title>
 
+    <!-- PWA Manifest ve Theme Color Eklentileri -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-192x192.png') }}">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Navbar Linklerini Daraltma ve Sığdırma Çözümü -->
+    <style>
+        .navbar-nav .nav-link {
+            font-size: 0.85rem !important; /* Yazı boyutunu hafif küçült */
+            padding-left: 0.5rem !important; /* Sol boşluğu daralt */
+            padding-right: 0.5rem !important; /* Sağ boşluğu daralt */
+            white-space: nowrap; /* Yazıların alt satıra inmesini engelle */
+        }
+
+        .navbar-brand span {
+            font-size: 1.1rem !important;
+        }
+
+        .navbar-brand small {
+            font-size: 0.75rem !important;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-aksu-blue shadow-sm sticky-top">
+        <!-- Eski görünüme sadık kalındı, sadece butonların sığması için genişlik biraz artırıldı -->
+        <div class="container" style="max-width: 1400px;">
+
+            <a class="navbar-brand d-flex align-items-center py-2" href="/">
+                <img src="{{ url_for('static', filename='img/aksu_logo.png') }}" alt="Aksu Belediyesi Logosu" height="85" class="me-3">
+
+                <div class="lh-sm">
+                    <span class="fw-bold text-white fs-4">Aksu Belediyesi</span><br>
+                    <small class="text-white-50 fw-semibold" style="letter-spacing: 1px;">Personel Devam Kontrol</small>
+                </div>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- text-nowrap eklendi, böylece kelimeler alt satıra inmeyecek -->
+                <ul class="navbar-nav ms-auto fw-medium align-items-center text-nowrap">
+                    <li class="nav-item"><a class="nav-link" href="/">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/birimler">Birimler</a></li>
+                    <li><a class="nav-link" href="/vardiyalar">Vardiyalar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/personeller">Personeller</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/cihazlar">Cihaz Yönetimi</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/hareketler">Geçiş Hareketleri</a></li>
+                    <li class="nav-item"><a class="nav-link text-white" href="/izinler"><i class="fas fa-calendar-minus me-1"></i>İzin ve Mazeretler</a></li>
+
+                    <!-- Sanal Turnike Butonu -->
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-bold" href="/sanal_turnike">
+                            <i class="fas fa-camera me-1"></i>Sanal Turnike
+                        </a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link text-info fw-bold" href="/kimlik_kartlari"><i class="fas fa-id-badge me-1"></i>Yaka Kartları</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/raporlar">Raporlar</a></li>
+
+                    <li class="nav-item ms-3">
+                        <a class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm" href="/logout">
+                            <i class="fas fa-sign-out-alt me-1"></i>Çıkış Yap
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dinamik İçerik -->
+    <main class="min-vh-100">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer mt-auto py-4">
+        <div class="container text-center text-white">
+            <p class="mb-1">© 2026 Aksu Belediyesi Bilgi İşlem Merkezi. Tüm hakları saklıdır.</p>
+            <small class="text-white-50">Personel Devam Kontrol Sistemi</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- PWA Service Worker Kaydı -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register("{{ url_for('static', filename='service-worker.js') }}")
+            .then(registration => {
+              console.log('ServiceWorker başarıyla kaydedildi: ', registration.scope);
+            })
+            .catch(err => {
+              console.log('ServiceWorker kayıt hatası: ', err);
+            });
+        });
+      }
+    </script>
 </body>
 </html>

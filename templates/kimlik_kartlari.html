@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- YAZDIRMA (PRINT) İÇİN ÖZEL CSS -->
+<style>
+    /* Kartların ekrandaki varsayılan boyutu */
+    .id-card {
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto;
+        border: 2px solid #0d6efd;
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: white;
+    }
+    
+    .id-card-header {
+        background-color: #0d6efd !important;
+        color: white !important;
+        text-align: center;
+        padding: 10px;
+    }
+
+    /* Yazıcıya gönderildiğinde çalışacak kodlar */
+    @media print {
+        /* Ekrandaki menüleri, butonları ve footer'ı yazıcıdan gizle */
+        nav, footer, .no-print {
+            display: none !important;
+        }
+        
+        /* A4 Kağıdı Ayarları */
+        body {
+            background-color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Tarayıcının arkaplan renklerini silmesini engelle! (KRİTİK ÇÖZÜM) */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Kartların sayfa sonuna gelince ortadan ikiye bölünmesini engelle */
+        .id-card-container {
+            page-break-inside: avoid;
+            margin-bottom: 20px;
+        }
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue no-print">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-id-badge me-2 text-info"></i>Personel Yaka Kartları
+        </h3>
+        <button class="btn btn-primary shadow-sm" onclick="window.print();">
+            <i class="fas fa-print me-2"></i>A4 Kağıdına Yazdır
+        </button>
+    </div>
+
+    <!-- Personel Kartları Izgarası -->
+    <div class="row g-4">
+        {% if personeller %}
+            {% for p in personeller %}
+            <div class="col-md-4 col-sm-6 id-card-container">
+                <div class="id-card shadow-sm">
+                    <!-- Kart Üst Kısım -->
+                    <div class="id-card-header">
+                        <img src="{{ url_for('static', filename='img/aksu_logo.png') }}" alt="Aksu" height="40" class="mb-2">
+                        <h6 class="mb-0 fw-bold">AKSU BELEDİYESİ</h6>
+                        <small>Personel Kimlik Kartı</small>
+                    </div>
+                    <!-- Kart Alt Kısım (QR ve Bilgiler) -->
+                    <div class="p-3 text-center">
+                        <img src="/personel_qr/{{ p.id }}" alt="QR Kod" class="img-fluid border p-1 rounded mb-3" style="width: 150px; height: 150px;">
+                        <h5 class="fw-bold text-dark mb-1">{{ p.ad_soyad }}</h5>
+                        <p class="text-muted mb-1 fw-semibold">{{ p.unvan }}</p>
+                        <p class="mb-0" style="font-size: 0.85rem;"><i class="fas fa-building me-1 text-primary"></i>{{ p.birim.birim_adi if p.birim else '-' }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 no-print">
+                <div class="alert alert-warning text-center">Sistemde aktif personel bulunmamaktadır.</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
