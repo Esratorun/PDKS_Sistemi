@@ -9,3 +9,5 @@ __pycache__/
 .idea/
 .vscode/
 static/qrcodes/*.png
+
+static/uploads/*.jpg
