@@ -1,4 +1,4 @@
-# Aksu Belediyesi PDKS (Personel Devam Kontrol Sistemi)
+# Kurumsal PDKS (Personel Devam Kontrol Sistemi)
 
 Belediye bünyesindeki personellerin giriş-çıkış, vardiya, izin ve mesai takibini yapmak için Flask ve PostgreSQL ile geliştirilmiş web tabanlı takip uygulamasıdır. Staj 1 kapsamında geliştirilmiştir.
 
@@ -24,3 +24,5 @@ Belediye bünyesindeki personellerin giriş-çıkış, vardiya, izin ve mesai ta
    ```bash
    git clone [https://github.com/Esratorun/PDKS_Sistemi.git](https://github.com/Esratorun/PDKS_Sistemi.git)
    cd PDKS_Sistemi
+## Not
+Eğitim ve staj amaçlı geliştirilmiş örnek bir personel takip sistemidir.
