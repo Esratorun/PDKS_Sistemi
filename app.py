@@ -9,11 +9,13 @@ import os
 import base64
 from datetime import datetime, date, time, timedelta
 from dotenv import load_dotenv
-load_dotenv()
-app = Flask(__name__)
-app.secret_key = 'aksu_pdks_gizli_anahtar'
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:admin1234@localhost:5432/pdks_db'
+load_dotenv()
+
+app = Flask(__name__)
+app.secret_key = os.getenv('SECRET_KEY')
+
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Yükleme klasörünü oluştur
@@ -34,7 +36,7 @@ def login():
         kullanici_adi = request.form.get('kullanici_adi')
         sifre = request.form.get('sifre')
 
-        if kullanici_adi == 'admin' and sifre == '123456':
+        if kullanici_adi == os.getenv('ADMIN_USER') and sifre == os.getenv('ADMIN_PASSWORD'):
             session['logged_in'] = True
             return redirect(url_for('index'))
         else:
@@ -116,13 +118,13 @@ def index():
                 if son_cikis_saati < m_bit or son_cikis_saati > m_bas:
                     erken_cikis_sayisi += 1
                 elif son_cikis_saati > m_bit and son_cikis_saati < m_bas:
-                    if fark_dakika > 15: # 15 dakika tolerans
+                    if fark_dakika > 15:  # 15 dakika tolerans
                         gec_cikis_sayisi += 1
             else:
                 if son_cikis_saati < m_bit:
                     erken_cikis_sayisi += 1
                 elif son_cikis_saati > m_bit:
-                    if fark_dakika > 15: # 15 dakika tolerans
+                    if fark_dakika > 15:  # 15 dakika tolerans
                         gec_cikis_sayisi += 1
 
     son_hareketler = Hareket.query.order_by(Hareket.islem_zamani.desc()).limit(5).all()
@@ -476,7 +478,7 @@ def cihaz_ping(id):
 def api_kart_okut():
     # 1. API GÜVENLİK KONTROLÜ
     api_key = request.headers.get('X-API-KEY')
-    if api_key != 'AKSU_SECURE_KEY_2026':
+    if api_key != os.getenv('PDKS_API_KEY'):
         return jsonify({'durum': 'hata', 'mesaj': 'Yetkisiz donanım erişimi reddedildi!'}), 401
 
     # 2. Veri İşleme
