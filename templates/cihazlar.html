@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-server me-2 text-aksu-turquoise"></i>Cihaz / Terminal Yönetimi
+        </h3>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <!-- Cihaz Ekleme Formu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-aksu-blue text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Yeni Cihaz Ekle</h5>
+                </div>
+                <div class="card-body bg-white">
+                    <form method="POST" action="/cihazlar">
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Cihaz Adı</label>
+                            <input type="text" name="cihaz_adi" class="form-control bg-light" placeholder="Örn: Zemin Kat Turnike" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Cihaz Tipi</label>
+                            <select name="cihaz_tipi" class="form-select bg-light" required>
+                                <option value="" disabled selected>Kategori Seçin</option>
+                                <option value="Turnike Geçiş Sistemi">Turnike Geçiş Sistemi</option>
+                                <option value="Kapı Kart Okuyucu">Kapı Kart Okuyucu</option>
+                                <option value="Yemekhane Terminali">Yemekhane Terminali</option>
+                                <option value="Otopark Bariyeri">Otopark Bariyeri</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Ağ IP Adresi</label>
+                            <input type="text" name="ip_adresi" class="form-control bg-light" pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$" title="Geçerli bir IP adresi girin (Örn: 192.168.1.15)" placeholder="192.168.x.x" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Fiziksel MAC Adresi</label>
+                            <input type="text" name="mac_adresi" class="form-control bg-light" pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$" title="Geçerli bir MAC adresi girin (Örn: 00:1A:2B:3C:4D:5E)" placeholder="00:00:00:00:00:00" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Fiziksel Konum</label>
+                            <input type="text" name="konum" class="form-control bg-light" placeholder="Örn: A Blok Giriş">
+                        </div>
+                        <button type="submit" class="btn btn-aksu-blue w-100 fw-bold shadow-sm">
+                            <i class="fas fa-save me-1"></i> Cihazı Kaydet
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kayıtlı Cihazlar Tablosu -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle custom-table mb-0 w-100">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Cihaz Bilgisi</th>
+                                    <th>Ağ Bilgileri (IP / MAC)</th>
+                                    <th>Konum</th>
+                                    <th class="text-center">Ağ Durumu</th>
+                                    <th class="text-center">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if cihazlar %}
+                                    {% for c in cihazlar %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark">{{ c.cihaz_adi }}</div>
+                                            <small class="text-muted">{{ c.cihaz_tipi }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="badge bg-secondary mb-1 w-100 text-start"><i class="fas fa-network-wired me-2"></i>{{ c.ip_adresi }}</div>
+                                            <div class="badge bg-light text-dark border w-100 text-start"><i class="fas fa-microchip me-2"></i>{{ c.mac_adresi }}</div>
+                                        </td>
+                                        <td>{{ c.konum }}</td>
+                                        <td class="text-center">
+                                            <!-- Asenkron yüklenecek durum rozeti -->
+                                            <span id="durum-{{ c.id }}" class="badge bg-warning text-dark shadow-sm">
+                                                <i class="fas fa-spinner fa-spin me-1"></i>Sorgulanıyor
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <form action="/cihaz_sil/{{ c.id }}" method="POST" class="d-inline" onsubmit="return confirm('Bu cihazı sistemden kaldırmak istediğinize emin misiniz?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Henüz tanımlı bir cihaz bulunmamaktadır.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dinamik Ping Kontrolü Scripti -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const cihazIdListesi = [
+            {% for c in cihazlar %}
+                {{ c.id }},
+            {% endfor %}
+        ];
+
+        cihazIdListesi.forEach(function(id) {
+            fetch('/cihaz_ping/' + id)
+                .then(response => response.json())
+                .then(data => {
+                    let rozet = document.getElementById('durum-' + id);
+                    if(data.durum === 'cevrimici') {
+                        rozet.className = 'badge bg-success shadow-sm p-2';
+                        rozet.innerHTML = '<i class="fas fa-wifi me-1"></i>Çevrimiçi';
+                    } else {
+                        rozet.className = 'badge bg-danger shadow-sm p-2';
+                        rozet.innerHTML = '<i class="fas fa-plug me-1"></i>Çevrimdışı';
+                    }
+                })
+                .catch(error => {
+                    let rozet = document.getElementById('durum-' + id);
+                    rozet.className = 'badge bg-secondary shadow-sm p-2';
+                    rozet.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Hata';
+                });
+        });
+    });
+</script>
+{% endblock %}

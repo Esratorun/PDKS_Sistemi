@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Vardiya Ekleme Formu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-aksu-blue text-white fw-bold">
+                    <i class="fas fa-clock me-2"></i>Yeni Vardiya Ekle
+                </div>
+                <div class="card-body bg-light">
+                    <form action="/vardiyalar" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Vardiya Adı</label>
+                            <input type="text" class="form-control" name="vardiya_adi" placeholder="Örn: Gece Vardiyası" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Mesai Başlangıç Saati</label>
+                            <input type="time" class="form-control" name="baslangic_saati" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted">Mesai Bitiş Saati</label>
+                            <input type="time" class="form-control" name="bitis_saati" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold shadow-sm">
+                            <i class="fas fa-plus me-1"></i>Kaydet
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vardiya Listesi Tablosu -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body">
+                    <h5 class="card-title text-aksu-blue fw-bold mb-3 border-bottom pb-2">Aktif Vardiyalar</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle custom-table mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Vardiya Adı</th>
+                                    <th>Başlangıç</th>
+                                    <th>Bitiş</th>
+                                    <th class="text-end">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if vardiyalar %}
+                                    {% for v in vardiyalar %}
+                                    <tr>
+                                        <td class="text-muted fw-bold">{{ loop.index }}</td>
+                                        <td class="fw-bold">{{ v.vardiya_adi }}</td>
+                                        <td><span class="badge bg-primary"><i class="far fa-clock me-1"></i>{{ v.baslangic_saati.strftime('%H:%M') }}</span></td>
+                                        <td><span class="badge bg-danger"><i class="far fa-clock me-1"></i>{{ v.bitis_saati.strftime('%H:%M') }}</span></td>
+                                        <td class="text-end">
+                                            <form action="/vardiya_sil/{{ v.id }}" method="POST" class="d-inline" onsubmit="return confirm('Bu vardiyayı silmek istediğinize emin misiniz?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle shadow-sm">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Henüz vardiya eklenmemiş.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

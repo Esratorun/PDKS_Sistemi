@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-chart-line me-2 text-aksu-turquoise"></i>Detaylı Personel Raporu
+        </h3>
+    </div>
+
+    <!-- Filtreleme ve İndirme Formu -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4 bg-light">
+        <div class="card-body">
+            <!-- Form artık hem listeleme hem indirme butonlarına hizmet ediyor -->
+            <form method="POST" action="/raporlar" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="personel_id" class="form-label fw-bold text-muted">Personel Seçin</label>
+                    <select class="form-select" id="personel_id" name="personel_id">
+                        <option value="all" {% if secilen_personel == 'all' or not secilen_personel %}selected{% endif %}>Tüm Personeller</option>
+                        {% for p in personeller %}
+                            <option value="{{ p.id }}" {% if secilen_personel == p.id|string %}selected{% endif %}>{{ p.ad_soyad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="baslangic_tarihi" class="form-label fw-bold text-muted">Başlangıç Tarihi</label>
+                    <input type="date" class="form-control" id="baslangic_tarihi" name="baslangic_tarihi" value="{{ baslangic }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label for="bitis_tarihi" class="form-label fw-bold text-muted">Bitiş Tarihi</label>
+                    <input type="date" class="form-control" id="bitis_tarihi" name="bitis_tarihi" value="{{ bitis }}" required>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-50 fw-bold shadow-sm">
+                        <i class="fas fa-search me-1"></i>Listele
+                    </button>
+                    <!-- Yeni Excel İndirme Butonu (formaction farklı rotayı tetikler) -->
+                    <button type="submit" formaction="/rapor_indir" class="btn btn-success w-50 fw-bold shadow-sm">
+                        <i class="fas fa-file-excel me-1"></i>İndir
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <!-- Sol Taraf: KPI Kartları -->
+        <div class="col-md-8">
+            <div class="row h-100">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <div class="card shadow-sm border-0 rounded-3 bg-danger bg-opacity-10 h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <h6 class="text-danger fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>Toplam Geç Giriş</h6>
+                            <h2 class="mb-0 fw-bold text-dark">{{ istatistikler.gec_giris_gun }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <div class="card shadow-sm border-0 rounded-3 bg-warning bg-opacity-10 h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <h6 class="text-warning fw-bold" style="color: #d39e00 !important;"><i class="fas fa-running me-2"></i>Toplam Erken Çıkış</h6>
+                            <h2 class="mb-0 fw-bold text-dark">{{ istatistikler.erken_cikis_gun }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card shadow-sm border-0 rounded-3 bg-success bg-opacity-10 h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <h6 class="text-success fw-bold"><i class="fas fa-business-time me-2"></i>Hesaplanan Mesai</h6>
+                            <h2 class="mb-0 fw-bold text-dark">{{ istatistikler.toplam_saat }} Saat</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ Taraf: İhlal Oranı Grafiği -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+                <div class="card-body p-2 d-flex justify-content-center align-items-center">
+                    <canvas id="ihlalGrafik" style="max-height: 140px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sonuç Tablosu -->
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="raporlarTablosu" class="table table-hover table-striped align-middle custom-table mb-0 w-100">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Personel Adı</th>
+                            <th>Birim</th>
+                            <th>Geçiş Yapılan Cihaz</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if hareketler %}
+                            {% for h in hareketler %}
+                            <tr>
+                                <td class="fw-semibold">{{ h.islem_zamani.strftime('%d.%m.%Y - %H:%M:%S') }}</td>
+                                <td class="text-aksu-blue fw-bold">{{ h.personel.ad_soyad }}</td>
+                                <td>{{ h.personel.birim.birim_adi if h.personel.birim else '-' }}</td>
+                                <td><span class="text-muted"><i class="fas fa-hdd me-1"></i>{{ h.cihaz.cihaz_adi }}</span></td>
+                                <td class="fw-bold text-dark"><i class="fas fa-info-circle me-1 text-primary"></i>{{ h.durum_metni }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#raporlarTablosu').DataTable({
+            "pageLength": 25,
+            "ordering": true,
+            "order": [[0, "desc"]],
+            "language": {
+                "lengthMenu": "_MENU_ kayıt göster",
+                "zeroRecords": "Kayıt bulunamadı.",
+                "info": "_TOTAL_ kayıttan _START_ - _END_ arası gösteriliyor",
+                "infoEmpty": "Kayıt bulunamadı",
+                "search": "Tabloda Ara:",
+                "paginate": {
+                    "first": "İlk",
+                    "last": "Son",
+                    "next": "Sonraki",
+                    "previous": "Önceki"
+                }
+            }
+        });
+
+        // İhlal Oranı Grafiği Çizimi
+        const gecGiris = {{ istatistikler.gec_giris_gun }};
+        const erkenCikis = {{ istatistikler.erken_cikis_gun }};
+        const ctx = document.getElementById('ihlalGrafik').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Geç Giriş', 'Erken Çıkış', 'Zamanında (Tahmini)'],
+                datasets: [{
+                    data: [gecGiris, erkenCikis, (gecGiris+erkenCikis === 0 ? 1 : 0)],
+                    backgroundColor: ['#dc3545', '#ffc107', '#198754'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 10, font: {size: 10} } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

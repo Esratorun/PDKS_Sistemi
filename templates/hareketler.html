@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-history me-2 text-aksu-turquoise"></i>Geçiş Hareketleri (Log)
+        </h3>
+        <button class="btn btn-outline-success shadow-sm" onclick="window.location.reload();">
+            <i class="fas fa-sync-alt me-1"></i>Listeyi Güncelle
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="hareketlerTablosu" class="table table-hover table-striped align-middle custom-table mb-0 w-100">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Tarih / Saat</th>
+                            <th>Personel Adı</th>
+                            <th>Birim</th>
+                            <th>Geçiş Yapılan Cihaz</th>
+                            <th>Cihaz Konumu</th>
+                            <th>Durum</th>
+                            <th class="text-center">Kanıt</th> <!-- YENİ EKLENDİ -->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if hareketler %}
+                            {% for h in hareketler %}
+                            <tr>
+                                <td class="text-muted fw-bold">{{ loop.index }}</td>
+                                <td class="fw-semibold">{{ h.islem_zamani.strftime('%d.%m.%Y - %H:%M:%S') }}</td>
+                                <td class="text-aksu-blue fw-bold">{{ h.personel.ad_soyad }}</td>
+                                <td>{{ h.personel.birim.birim_adi if h.personel.birim else '-' }}</td>
+                                <td><span class="badge bg-secondary"><i class="fas fa-hdd me-1"></i>{{ h.cihaz.cihaz_adi }}</span></td>
+                                <td><i class="fas fa-map-marker-alt text-danger me-1"></i>{{ h.cihaz.konum }}</td>
+                                <td><span class="fw-bold text-dark"><i class="fas fa-info-circle me-1 text-primary"></i>{{ h.durum_metni }}</span></td>
+
+                                <!-- YENİ EKLENEN FOTOĞRAF İNCELEME BUTONU -->
+                                <td class="text-center">
+                                    {% if h.kanit_foto %}
+                                        <button class="btn btn-sm btn-outline-primary" onclick="gosterKanit('{{ url_for('static', filename='uploads/' + h.kanit_foto) }}')" title="Geçiş Anı Fotoğrafını İncele">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- YENİ EKLENEN: Fotoğraf Gösterme Modalı (Pop-up) -->
+<div class="modal fade" id="kanitModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-camera me-2"></i>Geçiş Anı Görüntüsü</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-0">
+                <img id="kanitResmi" src="" class="img-fluid w-100" alt="Kanıt Fotoğrafı">
+            </div>
+            <div class="modal-footer bg-light p-2 justify-content-center">
+                <small class="text-muted fw-bold">Sanal Turnike Görsel Denetim Sistemi</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#hareketlerTablosu').DataTable({
+            "pageLength": 15,
+            "ordering": true,
+            "order": [[1, "desc"]], /* 1. sütuna (Tarih) göre azalan sıralama */
+            "language": {
+                "lengthMenu": "_MENU_ kayıt göster",
+                "zeroRecords": "Henüz herhangi bir geçiş hareketi bulunmuyor.",
+                "info": "_TOTAL_ kayıttan _START_ - _END_ arası gösteriliyor",
+                "infoEmpty": "Kayıt bulunamadı",
+                "search": "Hızlı Ara:",
+                "paginate": {
+                    "first": "İlk",
+                    "last": "Son",
+                    "next": "Sonraki",
+                    "previous": "Önceki"
+                }
+            }
+        });
+    });
+
+    // Fotoğraf Modalını tetikleyen fonksiyon
+    function gosterKanit(resimUrl) {
+        document.getElementById('kanitResmi').src = resimUrl;
+        var myModal = new bootstrap.Modal(document.getElementById('kanitModal'));
+        myModal.show();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- DataTables CSS Kütüphanesi -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+<div class="container mt-4">
+
+    <!-- Sayfa Başlığı -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2 border-aksu-blue">
+        <h3 class="text-aksu-blue fw-bold">
+            <i class="fas fa-users me-2 text-aksu-turquoise"></i>Personel Yönetimi
+        </h3>
+    </div>
+
+    <!-- Flash Mesajları -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {% if category == 'success' %}<i class="fas fa-check-circle me-2"></i><strong>İşlem Başarılı:</strong>{% endif %}
+                    {% if category == 'info' %}<i class="fas fa-info-circle me-2"></i><strong>Bilgi:</strong>{% endif %}
+                    {% if category == 'danger' %}<i class="fas fa-trash-alt me-2"></i><strong>Silindi:</strong>{% endif %}
+                    {% if category == 'warning' %}<i class="fas fa-exclamation-triangle me-2"></i><strong>Uyarı:</strong>{% endif %}
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <!-- Sol Taraf: Yeni Personel Ekleme Formu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-aksu-blue text-white">
+                    <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Yeni Personel Ekle</h5>
+                </div>
+                <div class="card-body bg-white">
+                    <form method="POST" action="/personeller">
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">TC Kimlik No</label>
+                            <!-- oninput ile harf girişi anında engelleniyor, pattern ile 11 hane zorunluluğu ekleniyor -->
+                            <input type="text" name="tc_no" class="form-control bg-light" pattern="\d{11}" title="Lütfen 11 haneli geçerli bir TC kimlik numarası giriniz" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '');" placeholder="11 haneli TC No" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Ad Soyad</label>
+                            <input type="text" name="ad_soyad" class="form-control bg-light" placeholder="Örn: Ahmet Yılmaz" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Bağlı Olduğu Birim</label>
+                            <select name="birim_id" class="form-select bg-light" required>
+                                <option value="" disabled selected>Birim Seçin</option>
+                                {% for birim in birimler %}
+                                    <option value="{{ birim.id }}">{{ birim.birim_adi }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Unvan</label>
+                            <input type="text" name="unvan" class="form-control bg-light" placeholder="Örn: Mühendis / Memur">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Görevi</label>
+                            <input type="text" name="gorevi" class="form-control bg-light" placeholder="Örn: Yazılım Geliştirici">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">Telefon</label>
+                            <!-- Telefon numarasına sadece rakam giriş izni eklendi -->
+                            <input type="text" name="telefon" class="form-control bg-light" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '');" placeholder="05XXXXXXXXX">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-semibold">E-posta</label>
+                            <input type="email" name="eposta" class="form-control bg-light" placeholder="ornek@aksu.bel.tr">
+                        </div>
+                        <button type="submit" class="btn btn-aksu-blue w-100 fw-bold shadow-sm">
+                            <i class="fas fa-save me-1"></i> Personeli Kaydet
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ Taraf: Mevcut Personeller Tablosu -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center pt-3 pb-3">
+                    <h5 class="mb-0 text-aksu-blue fw-bold">
+                        <i class="fas fa-id-card me-2"></i>Kayıtlı Personeller
+                    </h5>
+                    <span class="badge bg-aksu-blue text-white rounded-pill fs-6 px-3 py-2 shadow-sm">
+                        Toplam: {{ personeller|length }} Personel
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <!-- DataTables Tablosu -->
+                        <table id="personellerTablosu" class="table table-hover table-striped align-middle custom-table mb-0 w-100">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sıra No</th>
+                                    <th>Ad Soyad</th>
+                                    <th>Birim</th>
+                                    <th>Unvan</th>
+                                    <!-- Yeni Eklenen QR Sütunu -->
+                                    <th class="text-center">QR Verisi</th>
+                                    <th class="text-center">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if personeller %}
+                                    {% for p in personeller %}
+                                    <tr>
+                                        <td class="fw-bold text-muted">{{ loop.index }}</td>
+                                        <td class="fw-semibold text-dark">{{ p.ad_soyad }}</td>
+                                        <td>{{ p.birim.birim_adi if p.birim else 'Atanmamış' }}</td>
+                                        <td><span class="badge bg-light text-dark border">{{ p.unvan or 'Belirtilmemiş' }}</span></td>
+
+                                        <!-- Fiziksel QR Kod Görseli Gösterimi -->
+                                        <td class="text-center">
+                                            <div class="d-flex flex-column align-items-center">
+                                                <!-- Python'dan üretilen PNG resmini buraya çekiyoruz -->
+                                                <img src="/personel_qr/{{ p.id }}" alt="QR Kod" class="img-thumbnail shadow-sm mb-1" style="width: 64px; height: 64px;">
+                                                <!-- Altına da metin halini çok küçük şekilde yazıyoruz -->
+                                                <small class="text-muted" style="font-size: 10px;">{{ p.qr_kod_verisi }}</small>
+                                            </div>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <!-- Düzenle Butonu (Modal'ı Tetikler) -->
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editPersonelModal{{ p.id }}" title="Düzenle">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+
+                                            <!-- Sil Butonu -->
+                                            <form action="/personel_sil/{{ p.id }}" method="POST" class="d-inline" onsubmit="return confirm('{{ p.ad_soyad }} isimli personeli silmek istediğinize emin misiniz?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+
+                                    <!-- PERSONEL DÜZENLEME MODALI -->
+                                    <div class="modal fade" id="editPersonelModal{{ p.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                                            <div class="modal-content border-0 shadow-lg">
+                                                <div class="modal-header bg-aksu-blue text-white">
+                                                    <h5 class="modal-title"><i class="fas fa-user-edit me-2"></i>Personel Düzenle</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <form action="/personel_guncelle/{{ p.id }}" method="POST">
+                                                    <div class="modal-body p-4">
+                                                        <div class="row">
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">Ad Soyad</label>
+                                                                <input type="text" name="ad_soyad" class="form-control bg-light" value="{{ p.ad_soyad }}" required>
+                                                            </div>
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">Birim</label>
+                                                                <select name="birim_id" class="form-select bg-light" required>
+                                                                    {% for birim in birimler %}
+                                                                        <option value="{{ birim.id }}" {% if p.birim_id == birim.id %}selected{% endif %}>{{ birim.birim_adi }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">Unvan</label>
+                                                                <input type="text" name="unvan" class="form-control bg-light" value="{{ p.unvan or '' }}">
+                                                            </div>
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">Görevi</label>
+                                                                <input type="text" name="gorevi" class="form-control bg-light" value="{{ p.gorevi or '' }}">
+                                                            </div>
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">Telefon</label>
+                                                                <!-- Düzenleme modalında da harf girişi engellendi -->
+                                                                <input type="text" name="telefon" class="form-control bg-light" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '');" value="{{ p.telefon or '' }}">
+                                                            </div>
+                                                            <div class="col-md-6 mb-3 text-start">
+                                                                <label class="form-label text-muted fw-semibold">E-posta</label>
+                                                                <input type="email" name="eposta" class="form-control bg-light" value="{{ p.eposta or '' }}">
+                                                            </div>
+
+                                                            <!-- QR KOD DÜZENLEME ALANI -->
+                                                            <div class="col-md-12 mb-3 text-start mt-2 border-top pt-3">
+                                                                <label class="form-label text-aksu-blue fw-bold">
+                                                                    <i class="fas fa-qrcode me-1 text-aksu-turquoise"></i>QR Kod Verisi (Sistem Eşleşme Kodu)
+                                                                </label>
+                                                                <input type="text" name="qr_kod_verisi" class="form-control border-primary shadow-sm" value="{{ p.qr_kod_verisi }}" required>
+                                                                <small class="text-muted"><i class="fas fa-info-circle me-1"></i>Bu alan donanım tarafındaki kart okutma işlemleri için kullanılır. Zorunlu olmadıkça değiştirmeyiniz.</small>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer bg-light border-0">
+                                                        <button type="button" class="btn btn-secondary shadow-sm" data-bs-dismiss="modal">İptal</button>
+                                                        <button type="submit" class="btn btn-primary text-white shadow-sm fw-bold">Değişiklikleri Kaydet</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Modal Sonu -->
+                                    {% endfor %}
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery ve DataTables JS Kütüphaneleri -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#personellerTablosu').DataTable({
+            "pageLength": 5,
+            "lengthMenu": [5, 10, 25, 50],
+            "ordering": true,
+            "order": [[0, "asc"]],
+            "language": {
+                "lengthMenu": "Sayfada _MENU_ kayıt göster",
+                "zeroRecords": "Eşleşen personel bulunamadı",
+                "info": "_TOTAL_ kayıttan _START_ - _END_ arası gösteriliyor",
+                "infoEmpty": "Kayıt bulunamadı",
+                "infoFiltered": "(_MAX_ kayıt içerisinden filtrelendi)",
+                "search": "Ara:",
+                "paginate": {
+                    "first": "İlk",
+                    "last": "Son",
+                    "next": "Sonraki",
+                    "previous": "Önceki"
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
