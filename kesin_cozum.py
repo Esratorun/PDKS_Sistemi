@@ -1,14 +1,13 @@
+import os
+
 import psycopg2
+from dotenv import load_dotenv
+
+load_dotenv()
 
 try:
     # Veritabanına Flask olmadan, doğrudan en alt seviyeden bağlanıyoruz
-    conn = psycopg2.connect(
-        dbname="pdks_db",
-        user="postgres",
-        password="***SILINDI***",
-        host="localhost",
-        port="5432"
-    )
+    conn = psycopg2.connect(os.environ["DATABASE_URL"])
     cur = conn.cursor()
 
     # Sütunu zorla ekleme komutu (Eğer yoksa ekler, varsa hata vermez)
