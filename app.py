@@ -1,5 +1,7 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash, send_file, jsonify, Response
+import secrets
+from flask import Flask, render_template, request, redirect, url_for, session, flash, send_file, jsonify, Response, send_from_directory
 from models import db, Birim, Personel, Cihaz, Hareket, Vardiya, Izin
+from guvenlik import esit, koru
 import qrcode
 import io
 import re
@@ -13,20 +15,39 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.getenv('SECRET_KEY')
+app.secret_key = os.getenv('SECRET_KEY') or secrets.token_hex(32)
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
+koru(app)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Yükleme klasörünü oluştur
-UPLOAD_FOLDER = os.path.join('static', 'uploads')
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
+# Kanıt fotoğrafları static/ dışında tutulur; yalnızca giriş yapan yönetici görebilir.
+UPLOAD_FOLDER = os.path.join(app.root_path, 'kanit_fotograflari')
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+_eski = os.path.join(app.root_path, 'static', 'uploads')
+if os.path.isdir(_eski):
+    for _ad in os.listdir(_eski):
+        if _ad.startswith('kanit_'):
+            os.replace(os.path.join(_eski, _ad), os.path.join(UPLOAD_FOLDER, _ad))
 
 db.init_app(app)
 
 with app.app_context():
     db.create_all()
+
+
+def _csv_hucre(deger):
+    # Excel'in formül olarak çalıştırmasını engeller
+    metin = str(deger).replace(';', ',').replace('\r', ' ').replace('\n', ' ')
+    return "'" + metin if metin.startswith(('=', '+', '-', '@', '\t')) and metin != '-' else metin
+
+
+@app.route('/kanit/<path:ad>')
+def kanit(ad):
+    if not session.get('logged_in'):
+        return redirect(url_for('login'))
+    return send_from_directory(UPLOAD_FOLDER, ad)
 
 
 # --- GİRİŞ VE ÇIKIŞ İŞLEMLERİ ---
@@ -36,7 +57,7 @@ def login():
         kullanici_adi = request.form.get('kullanici_adi')
         sifre = request.form.get('sifre')
 
-        if kullanici_adi == os.getenv('ADMIN_USER') and sifre == os.getenv('ADMIN_PASSWORD'):
+        if esit(kullanici_adi, os.getenv('ADMIN_USER')) and esit(sifre, os.getenv('ADMIN_PASSWORD')):
             session['logged_in'] = True
             return redirect(url_for('index'))
         else:
@@ -324,7 +345,7 @@ def personeller():
         if mevcut_personel:
             flash(f"Bu TC kimlik numarasına ({tc_no}) sahip aktif bir personel zaten var!", "warning")
         else:
-            qr_veri = f"AKSU-PDKS-{tc_no}"
+            qr_veri = f"AKSU-PDKS-{secrets.token_urlsafe(16)}"  # tahmin edilemez, TC içermez
             yeni_personel = Personel(
                 tc_no=tc_no, ad_soyad=ad_soyad, unvan=unvan, gorevi=gorevi,
                 telefon=telefon, eposta=eposta, birim_id=birim_id, vardiya_id=vardiya_id or None,
@@ -478,7 +499,8 @@ def cihaz_ping(id):
 def api_kart_okut():
     # 1. API GÜVENLİK KONTROLÜ
     api_key = request.headers.get('X-API-KEY')
-    if api_key != os.getenv('PDKS_API_KEY'):
+    # Donanım cihazı anahtarla, web turnikesi ise yönetici oturumuyla doğrulanır.
+    if not (session.get('logged_in') or esit(api_key, os.getenv('PDKS_API_KEY'))):
         return jsonify({'durum': 'hata', 'mesaj': 'Yetkisiz donanım erişimi reddedildi!'}), 401
 
     # 2. Veri İşleme
@@ -513,6 +535,8 @@ def api_kart_okut():
                 foto_base64 = foto_base64.split(',')[1]
 
             foto_data = base64.b64decode(foto_base64)
+            if not foto_data.startswith((b'\xff\xd8\xff', b'\x89PNG')):
+                raise ValueError('Gecersiz resim')
             zaman_damgasi = datetime.now().strftime("%Y%m%d_%H%M%S")
             foto_dosya_adi = f"kanit_{personel.id}_{zaman_damgasi}.jpg"
             dosya_yolu = os.path.join(UPLOAD_FOLDER, foto_dosya_adi)
@@ -836,7 +860,7 @@ def rapor_indir():
         birim = h.personel.birim.birim_adi if h.personel.birim else '-'
         cihaz = h.cihaz.cihaz_adi
 
-        csv_data += f"{tarih_saat};{personel_adi};{birim};{cihaz};{durum}\n"
+        csv_data += ";".join(_csv_hucre(x) for x in (tarih_saat, personel_adi, birim, cihaz, durum)) + "\n"
 
     return Response(csv_data, mimetype='text/csv',
                     headers={"Content-Disposition": "attachment; filename=PDKS_Aylik_Rapor.csv"})

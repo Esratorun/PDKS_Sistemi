@@ -11,3 +11,6 @@ __pycache__/
 static/qrcodes/*.png
 
 static/uploads/*.jpg
+
+kanit_fotograflari/
+static/uploads/

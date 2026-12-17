@@ -98,7 +98,7 @@
                                             </button>
 
                                             <!-- Sil Butonu -->
-                                            <form action="/birim_sil/{{ birim.id }}" method="POST" class="d-inline" onsubmit="return confirm('{{ birim.birim_adi }} birimini silmek istediğinize emin misiniz?');">
+                                            <form action="/birim_sil/{{ birim.id }}" method="POST" class="d-inline" onsubmit='return confirm({{ (birim.birim_adi ~ " birimini silmek istediğinize emin misiniz?")|tojson }});\'>
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
                                                     <i class="fas fa-trash-alt"></i>
                                                 </button>

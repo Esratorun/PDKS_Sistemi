@@ -44,7 +44,7 @@
                                 <!-- YENİ EKLENEN FOTOĞRAF İNCELEME BUTONU -->
                                 <td class="text-center">
                                     {% if h.kanit_foto %}
-                                        <button class="btn btn-sm btn-outline-primary" onclick="gosterKanit('{{ url_for('static', filename='uploads/' + h.kanit_foto) }}')" title="Geçiş Anı Fotoğrafını İncele">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="gosterKanit('{{ url_for('kanit', ad=h.kanit_foto) }}')" title="Geçiş Anı Fotoğrafını İncele">
                                             <i class="fas fa-eye"></i>
                                         </button>
                                     {% else %}
